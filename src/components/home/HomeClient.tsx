@@ -34,6 +34,7 @@ export default function HomeClient() {
   const { isOnline, justReconnected } = useOnlineStatus();
 
   // Standalone state
+  const [recorderBusy, setRecorderBusy] = useState(false);
   const [language, setLanguage] = useState('auto');
   const [apiKey] = useState(() => {
     if (typeof window === 'undefined') return '';
@@ -205,7 +206,7 @@ export default function HomeClient() {
 
           <div className="flex-1 px-6 lg:px-8 flex flex-col overflow-hidden min-h-0">
             <AnimatePresence mode="wait">
-              {!transcript ? (
+              {!transcript || recorderBusy ? (
                 <m.div
                   key="landing"
                   initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 10 }}
@@ -230,6 +231,7 @@ export default function HomeClient() {
                     <AudioRecorder
                       onTranscriptionComplete={handleTranscriptionComplete}
                       onTranscribingProgress={handleTranscriptionProgress}
+                      onBusyChange={setRecorderBusy}
                       onError={handleErrorAction}
                       language={language}
                       apiKey={apiKey}
