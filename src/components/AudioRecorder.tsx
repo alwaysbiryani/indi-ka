@@ -10,6 +10,8 @@ import { cn } from '@/utils/cn';
 interface AudioRecorderProps {
     onTranscriptionComplete: (text: string, detectedLanguage?: string, isPartial?: boolean, processingTime?: number) => void;
     onTranscribingProgress?: (completed: number, total: number) => void;
+    /** Fires true while recording or processing, false when idle. The parent must keep this component mounted while busy. */
+    onBusyChange?: (busy: boolean) => void;
     onError: (msg: string) => void;
     language: string;
     apiKey: string;
@@ -24,6 +26,7 @@ interface AudioRecorderProps {
 const AudioRecorder = React.memo(function AudioRecorder({
     onTranscriptionComplete,
     onTranscribingProgress,
+    onBusyChange,
     onError,
     language,
     apiKey,
@@ -83,6 +86,13 @@ const AudioRecorder = React.memo(function AudioRecorder({
         const interacted = localStorage.getItem('audio_recorder_interacted');
         if (!interacted) setHasInteracted(false);
     }, []);
+
+    const onBusyChangeRef = useRef(onBusyChange);
+    onBusyChangeRef.current = onBusyChange;
+    React.useEffect(() => {
+        onBusyChangeRef.current?.(isRecording || isProcessing);
+    }, [isRecording, isProcessing]);
+    React.useEffect(() => () => onBusyChangeRef.current?.(false), []);
 
     // Auto-stop at 5 minutes
     React.useEffect(() => {
@@ -427,6 +437,8 @@ const AudioRecorder = React.memo(function AudioRecorder({
             } catch (err) {
                 console.warn("Final requestData failed before stop", err);
             }
+            isProcessingRef.current = true;
+            setIsProcessing(true);
             mediaRecorderRef.current.stop();
             setIsRecording(false);
             if (timerRef.current) {
