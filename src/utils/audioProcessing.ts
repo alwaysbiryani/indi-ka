@@ -88,3 +88,40 @@ export function bufferToWav(abuffer: AudioBuffer): Blob {
 
     return new Blob([buffer], { type: "audio/wav" });
 }
+
+
+/**
+ * Slices [startTime, endTime) and downmixes/resamples to mono at targetRate
+ * (default 16 kHz, what speech models expect). Box-averaging acts as a cheap
+ * low-pass filter. Cuts the WAV upload ~6x versus native 48 kHz stereo.
+ */
+export function sliceToMonoResampled(
+    audioBuffer: AudioBuffer,
+    startTime: number,
+    endTime: number,
+    context: AudioContext,
+    targetRate = 16000
+): AudioBuffer {
+    const sr = audioBuffer.sampleRate;
+    const frameStart = Math.floor(startTime * sr);
+    const frameEnd = Math.min(Math.floor(endTime * sr), audioBuffer.length);
+    const ratio = sr / targetRate;
+    const outLen = Math.max(1, Math.floor((frameEnd - frameStart) / ratio));
+    const channels: Float32Array[] = [];
+    for (let c = 0; c < audioBuffer.numberOfChannels; c++) channels.push(audioBuffer.getChannelData(c));
+
+    const out = new Float32Array(outLen);
+    for (let i = 0; i < outLen; i++) {
+        const a = frameStart + Math.floor(i * ratio);
+        const b = Math.max(a + 1, Math.min(frameStart + Math.floor((i + 1) * ratio), frameEnd));
+        let sum = 0;
+        for (let j = a; j < b; j++) {
+            for (let c = 0; c < channels.length; c++) sum += channels[c][j];
+        }
+        out[i] = sum / ((b - a) * channels.length);
+    }
+
+    const buf = context.createBuffer(1, outLen, targetRate);
+    buf.copyToChannel(out, 0);
+    return buf;
+}

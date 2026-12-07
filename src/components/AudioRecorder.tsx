@@ -4,7 +4,7 @@
 import React, { useState, useRef } from 'react';
 import { Mic, Loader2, WifiOff } from 'lucide-react';
 import { SimpleScrollingWaveform } from '@/components/ui/Waveform';
-import { sliceAudioBuffer, bufferToWav } from '@/utils/audioProcessing';
+import { sliceToMonoResampled, bufferToWav } from '@/utils/audioProcessing';
 import { cn } from '@/utils/cn';
 
 interface AudioRecorderProps {
@@ -290,7 +290,7 @@ const AudioRecorder = React.memo(function AudioRecorder({
                             break; // too small to bother mid-recording; wait for more
                         }
 
-                        const slicedBuffer = sliceAudioBuffer(audioBuffer, start, end, audioContext);
+                        const slicedBuffer = sliceToMonoResampled(audioBuffer, start, end, audioContext);
                         const slicedBlob = bufferToWav(slicedBuffer);
                         const index = nextSegmentIndexRef.current;
                         nextSegmentIndexRef.current += 1;
