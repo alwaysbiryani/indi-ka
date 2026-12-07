@@ -15,7 +15,7 @@
     "framework": "nextjs",
     "outputDirectory": ".next",
     "regions": [
-        "iad1"
+        "bom1"
     ],
     "cleanUrls": true,
     "trailingSlash": false,
